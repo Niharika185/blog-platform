@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard | BlogSpace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <span class="logo">BlogSpace</span>
+  <div>
+    <a href="index.html">Home</a>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+  <h1>My Dashboard</h1>
+
+  <!-- Create Post -->
+  <div class="card">
+    <h2 id="formTitle">Create New Post</h2>
+    <input type="text" id="postTitle" placeholder="Post Title" />
+    <textarea id="postContent" placeholder="Write your post..."></textarea>
+    <button onclick="savePost()">Publish Post</button>
+    <button id="cancelBtn" style="display:none; margin-left:10px; background:#888;" onclick="cancelEdit()">Cancel</button>
+  </div>
+
+  <!-- My Posts -->
+  <h2>My Posts</h2>
+  <div id="myPosts"></div>
+</div>
+
+<script>
+  const token = localStorage.getItem('token');
+  if (!token) window.location.href = 'login.html';
+
+  let editingId = null;
+
+  function logout() {
+    localStorage.clear();
+    window.location.href = 'index.html';
+  }
+
+  async function loadMyPosts() {
+    const res = await fetch('https://blog-platform-backend-9a6p.onrender.com/api/posts', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const posts = await res.json();
+    const username = localStorage.getItem('username');
+    const myPosts = posts.filter(p => p.author?.username === username);
+    const container = document.getElementById('myPosts');
+
+    if (myPosts.length === 0) {
+      container.innerHTML = '<div class="card"><p>You have no posts yet.</p></div>';
+      return;
+    }
+
+    container.innerHTML = myPosts.map(post => `
+      <div class="card">
+        <a class="post-title" href="post.html?id=${post._id}">${post.title}</a>
+        <div class="post-meta">${new Date(post.createdAt).toLocaleDateString()} • ${post.comments.length} comment(s)</div>
+        <p>${post.content.substring(0, 100)}${post.content.length > 100 ? '...' : ''}</p>
+        <div style="margin-top:15px;">
+          <button class="btn-success" onclick="editPost('${post._id}', '${post.title.replace(/'/g, "\\'")}', \`${post.content.replace(/`/g, '\\`')}\`)">Edit</button>
+          <button class="btn-danger" style="margin-left:10px;" onclick="deletePost('${post._id}')">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function savePost() {
+    const title = document.getElementById('postTitle').value;
+    const content = document.getElementById('postContent').value;
+    if (!title || !content) return alert('Please fill in all fields!');
+
+    const url = editingId
+      ? `https://blog-platform-backend-9a6p.onrender.com/api/posts/${editingId}`
+      : 'https://blog-platform-backend-9a6p.onrender.com/api/posts';
+    const method = editingId ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ title, content })
+    });
+
+    if (res.ok) {
+      document.getElementById('postTitle').value = '';
+      document.getElementById('postContent').value = '';
+      cancelEdit();
+      loadMyPosts();
+    }
+  }
+
+  function editPost(id, title, content) {
+    editingId = id;
+    document.getElementById('postTitle').value = title;
+    document.getElementById('postContent').value = content;
+    document.getElementById('formTitle').innerText = 'Edit Post';
+    document.getElementById('cancelBtn').style.display = 'inline-block';
+    window.scrollTo(0, 0);
+  }
+
+  function cancelEdit() {
+    editingId = null;
+    document.getElementById('postTitle').value = '';
+    document.getElementById('postContent').value = '';
+    document.getElementById('formTitle').innerText = 'Create New Post';
+    document.getElementById('cancelBtn').style.display = 'none';
+  }
+
+  async function deletePost(id) {
+    if (!confirm('Are you sure you want to delete this post?')) return;
+    const res = await fetch(`https://blog-platform-backend-9a6p.onrender.com/api/posts/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) loadMyPosts();
+  }
+
+  loadMyPosts();
+</script>
+
+</body>
+</html>

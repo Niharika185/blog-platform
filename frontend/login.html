@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login | BlogSpace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <span class="logo">BlogSpace</span>
+  <div>
+    <a href="index.html">Home</a>
+    <a href="register.html">Register</a>
+  </div>
+</nav>
+
+<div class="auth-container">
+  <div class="card">
+    <h2>Login</h2>
+    <div class="alert alert-error" id="errorMsg"></div>
+
+    <input type="email" id="email" placeholder="Email" />
+    <input type="password" id="password" placeholder="Password" />
+    <button onclick="login()">Login</button>
+
+    <p style="margin-top:15px; font-size:14px;">
+      Don't have an account? <a href="register.html">Register</a>
+    </p>
+  </div>
+</div>
+
+<script>
+  async function login() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const errorMsg = document.getElementById('errorMsg');
+
+    try {
+      const res = await fetch('https://blog-platform-backend-9a6p.onrender.com/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('username', data.username);
+        window.location.href = 'index.html';
+      } else {
+        errorMsg.style.display = 'block';
+        errorMsg.innerText = data.message;
+      }
+    } catch (err) {
+      errorMsg.style.display = 'block';
+      errorMsg.innerText = 'Server error. Please try again.';
+    }
+  }
+</script>
+
+</body>
+</html>
